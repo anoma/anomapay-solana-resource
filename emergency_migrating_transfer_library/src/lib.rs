@@ -33,7 +33,7 @@ pub const EMERGENCY_MIGRATING_TOKEN_TRANSFER_ELF: &[u8] =
 
 /// The identity of the binary that executes the proofs in the zkvm.
 pub const EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID: Digest = Digest::from_bytes(hex!(
-    "c1619697614bb8cae9ae5ea023b553ef51c83fba264ea24fb060cd8c5aeefda4"
+    "e3cce61c34efd43a9dde0b8a4e9a40dfee0fefa55cce9d69ff6850c8d2c2a5e4"
 ));
 
 /// Holds the emergency-migrating resource logic of one resource.
