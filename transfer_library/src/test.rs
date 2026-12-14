@@ -8,7 +8,7 @@ use anoma_rm_risc0::{
     Digest,
     error::ArmError,
     kind_tree::KindTree,
-    logic_instance::LogicInstance,
+    logic_instance::{ExpirableBlob, LogicInstance},
     logic_proof::{LogicProver, LogicVerifier, get_instance, verify},
     merkle_path::MerklePath,
     nullifier_key::NullifierKey,
@@ -134,11 +134,33 @@ fn create_ephemeral_resource() -> Resource {
     }
 }
 
-/// The one external call `proof` commits, decoded by the adapter's client.
+/// The one external call of `external_payload`, decoded by the adapter's
+/// client.
+fn single_call(external_payload: &[ExpirableBlob]) -> SolanaExternalCall {
+    assert_eq!(external_payload.len(), 1, "one external call");
+    SolanaExternalCall::decode(words_to_bytes(&external_payload[0].blob))
+        .expect("the external-call blob decodes")
+}
+
+/// The one external call `proof` commits.
 fn committed_call(proof: &LogicVerifier) -> SolanaExternalCall {
-    let external_payload = get_instance(proof).unwrap().app_data.external_payload;
-    assert_eq!(external_payload.len(), 1);
-    SolanaExternalCall::decode(words_to_bytes(&external_payload[0].blob)).unwrap()
+    single_call(&get_instance(proof).unwrap().app_data.external_payload)
+}
+
+/// The forwarder client's wrap of `amount` from the test's account, under
+/// the test's authorization.
+fn expected_wrap_input(amount: u64) -> forwarder_client::WrapInput {
+    let auth = wrap_auth();
+    forwarder_client::WrapInput {
+        token_mint: SPL_TOKEN_MINT,
+        amount,
+        user: SOLANA_ACCOUNT,
+        nonce: auth.nonce,
+        deadline: auth.deadline,
+        action_tree_root: ACTION_TREE_ROOT,
+        signature: auth.signature,
+        ed25519_ix_index: auth.ed25519_ix_index,
+    }
 }
 
 /// The forwarder call `instruction_data` of `num_accounts` accounts, which
@@ -267,14 +289,13 @@ fn unwrap_witness(quantity: u128) -> TokenTransferWitness {
     .witness
 }
 
-/// The external call `witness` commits, decoded by the adapter's client.
+/// The external call `witness` commits.
 fn witness_external_call(witness: TokenTransferWitness) -> SolanaExternalCall {
-    let external_payload = witness
-        .ephemeral_resource_check(&ACTION_TREE_ROOT)
-        .expect("configured ephemeral witness should emit an external call");
-    assert_eq!(external_payload.len(), 1);
-    SolanaExternalCall::decode(words_to_bytes(&external_payload[0].blob))
-        .expect("external-call blob should decode")
+    single_call(
+        &witness
+            .ephemeral_resource_check(&ACTION_TREE_ROOT)
+            .expect("configured ephemeral witness should emit an external call"),
+    )
 }
 
 #[test]
@@ -303,45 +324,27 @@ fn unwrap_external_call_rejects_quantity_above_u64() {
 /// client's bytes for every witness value, the action tree root included.
 #[test]
 fn wrap_external_call_commits_the_forwarder_segment() {
-    let call = witness_external_call(wrap_witness(u64::MAX as u128));
-    let auth = wrap_auth();
-    assert_eq!(call.program_id, FORWARDER_PROGRAM_ID);
     assert_eq!(
-        call.num_accounts,
-        forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS
-    );
-    assert!(call.expected_output.is_empty());
-    assert_eq!(call.output_mode, OutputMode::ReturnData);
-    assert_eq!(call.instruction_data[0], OP_WRAP);
-    assert_eq!(
-        call.instruction_data,
-        forwarder_client::encode_wrap_forwarder_input(&forwarder_client::WrapInput {
-            token_mint: SPL_TOKEN_MINT,
-            amount: u64::MAX,
-            user: SOLANA_ACCOUNT,
-            nonce: auth.nonce,
-            deadline: auth.deadline,
-            action_tree_root: ACTION_TREE_ROOT,
-            signature: auth.signature,
-            ed25519_ix_index: auth.ed25519_ix_index,
-        })
+        witness_external_call(wrap_witness(u64::MAX as u128)),
+        forwarder_call(
+            forwarder_client::encode_wrap_forwarder_input(&expected_wrap_input(u64::MAX)),
+            forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS,
+        )
     );
 }
 
 #[test]
 fn unwrap_external_call_commits_the_forwarder_segment() {
-    let call = witness_external_call(unwrap_witness(u64::MAX as u128));
-    assert_eq!(call.program_id, FORWARDER_PROGRAM_ID);
     assert_eq!(
-        call.num_accounts,
-        forwarder_client::FORWARDER_UNWRAP_NUM_ACCOUNTS
-    );
-    assert!(call.expected_output.is_empty());
-    assert_eq!(call.output_mode, OutputMode::ReturnData);
-    assert_eq!(call.instruction_data[0], OP_UNWRAP);
-    assert_eq!(
-        call.instruction_data,
-        forwarder_client::encode_unwrap_forwarder_input(&SPL_TOKEN_MINT, u64::MAX, &SOLANA_ACCOUNT)
+        witness_external_call(unwrap_witness(u64::MAX as u128)),
+        forwarder_call(
+            forwarder_client::encode_unwrap_forwarder_input(
+                &SPL_TOKEN_MINT,
+                u64::MAX,
+                &SOLANA_ACCOUNT
+            ),
+            forwarder_client::FORWARDER_UNWRAP_NUM_ACCOUNTS,
+        )
     );
 }
 
@@ -358,20 +361,10 @@ fn test_mint() {
 
     let proof = resource_logic.prove(ProofType::Succinct).unwrap();
     verify(&proof).unwrap();
-    let auth = wrap_auth();
     assert_eq!(
         committed_call(&proof),
         forwarder_call(
-            forwarder_client::encode_wrap_forwarder_input(&forwarder_client::WrapInput {
-                token_mint: SPL_TOKEN_MINT,
-                amount: QUANTITY as u64,
-                user: SOLANA_ACCOUNT,
-                nonce: auth.nonce,
-                deadline: auth.deadline,
-                action_tree_root: ACTION_TREE_ROOT,
-                signature: auth.signature,
-                ed25519_ix_index: auth.ed25519_ix_index,
-            }),
+            forwarder_client::encode_wrap_forwarder_input(&expected_wrap_input(QUANTITY as u64)),
             forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS,
         ),
         "the proof commits the forwarder's wrap of the resource's quantity"

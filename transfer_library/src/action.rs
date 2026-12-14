@@ -145,12 +145,11 @@ impl<L: LogicProver> TransferAction<L> {
 /// An action's resources as the action holds them, in the caller's order,
 /// which is the order of the resources in the compliance instance and the
 /// action tree, and the order the adapter runs their forwarder calls in;
-/// their tags; and the action tree root, which the action's owners and users
-/// sign.
+/// and the action tree root over their tags, which the action's owners and
+/// users sign.
 #[derive(Clone)]
 pub struct Layout {
     resources: Vec<ResourceWitness>,
-    tags: Vec<Digest>,
     root: Digest,
 }
 
@@ -185,12 +184,8 @@ impl Layout {
                 }
             })
             .collect::<Vec<_>>();
-        let root = ActionTree::new(tags.clone()).root()?;
-        Ok(Layout {
-            resources,
-            tags,
-            root,
-        })
+        let root = ActionTree::new(tags).root()?;
+        Ok(Layout { resources, root })
     }
 
     /// The resources, the created ones with their nonces.
@@ -201,10 +196,6 @@ impl Layout {
     /// The resource at `position`.
     pub fn resource(&self, position: usize) -> Resource {
         *self.resources[position].resource()
-    }
-
-    pub fn tags(&self) -> &[Digest] {
-        &self.tags
     }
 
     pub fn root(&self) -> Digest {

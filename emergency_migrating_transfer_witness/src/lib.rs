@@ -255,7 +255,10 @@ mod tests {
 
     /// A consumed ephemeral resource under the trigger's forwarder, of
     /// `quantity`, triggering `call`.
-    fn ephemeral<C>(quantity: u128, call: C) -> TokenTransferWitness<C> {
+    fn ephemeral(
+        quantity: u128,
+        call: EmergencyMigratingCall,
+    ) -> EmergencyMigratingTokenTransferWitness {
         TokenTransferWitness {
             resource: Resource {
                 label_ref: calculate_label_ref(&FORWARDER_PROGRAM_ID, &SPL_TOKEN_MINT),
