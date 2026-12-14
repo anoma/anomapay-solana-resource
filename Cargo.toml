@@ -22,7 +22,7 @@ version = "2.0.0-rc.12"
 # them for the wrap message and for the tests that check those formats against
 # them, without the default `solana` feature, which only the Solana SDK
 # integration needs.
-anoma-pa-solana-client = { git = "https://github.com/anoma/anoma-pa-solana-client", rev = "9b7001ce80ea05a6333d09c07e310cd38671064d", default-features = false }
+anoma-pa-solana-client = { version = "0.16.0", default-features = false }
 anoma-rm-risc0 = { version = "2.0.0", default-features = false }
 anoma-rm-risc0-gadgets = "2.0.0"
 anomapay-spl-token-forwarder-client = { version = "0.14.0", default-features = false }
