@@ -1,30 +1,37 @@
 # emergency_migrating_transfer_library
 
-Host-side proving API for the AnomaPay Solana token-transfer resource's
-emergency-migrating logic, the port of the EVM ERC20 resource's
-`anomapay_emergency_migrating_erc20_library`.
+`emergency_migrating_transfer_library` is the proving API for the host of the
+emergency-migrating logic of the AnomaPay Solana token-transfer resource. It is
+the port of `anomapay_emergency_migrating_erc20_library` from the EVM ERC20
+resource.
 
 ## `EmergencyMigratingTransferLogic`
 
-Wraps an `EmergencyMigratingTokenTransferWitness` and implements ARM's
-`LogicProver` with this logic's guest. Every `TransferLogic` flow converts
-into it (`From<TransferLogic>`), so `transfer_library`'s builders build this
-logic's wraps and unwraps (`wrap::<EmergencyMigratingTransferLogic>(..)`); a
-consumed persistent resource's signature is then under
+`EmergencyMigratingTransferLogic` holds an
+`EmergencyMigratingTokenTransferWitness`. It implements ARM's `LogicProver`
+with the guest of this logic.
+
+Each `TransferLogic` flow converts into it (`From<TransferLogic>`). Thus the
+builders of `transfer_library` also build the wraps and unwraps of this logic,
+for example `wrap::<EmergencyMigratingTransferLogic>(..)`. In this logic, the
+owner of a consumed persistent resource signs under
 `EMERGENCY_MIGRATING_AUTH_SIGNATURE_DOMAIN`.
-`migrate_resource_logic` builds a migration's trigger.
+
+`migrate_resource_logic` builds the trigger of a migration.
 
 ## Actions
 
-`action::migrate` builds a migration from the entries and the new owner: the
-ephemeral trigger it consumes and the owner's resource of this logic it
-creates, holding the batch's total (a `transfer_library` `Deposit`).
-`Migrate::action` produces a `TransferAction<EmergencyMigratingTransferLogic>`.
+`action::migrate` builds a migration from the entries and the new owner. The
+migration consumes an ephemeral trigger resource. It creates a resource of this
+logic for the owner, which holds the total of the batch. These two resources
+are a `transfer_library` `Deposit`. `Migrate::action` gives a
+`TransferAction<EmergencyMigratingTransferLogic>`.
 
 ## Guest artifacts
 
 `EMERGENCY_MIGRATING_TOKEN_TRANSFER_ELF` is the prebuilt guest
-(`elf/emergency-migrating-token-transfer-guest.bin`) and
-`EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` its RISC0 image ID. Every change to the
-ID is recorded in [`VK_HISTORY.md`](VK_HISTORY.md); the build is
-[`transfer_library/BUILDING_THE_VK.md`](../transfer_library/BUILDING_THE_VK.md)'s.
+(`elf/emergency-migrating-token-transfer-guest.bin`).
+`EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` is its RISC0 image ID.
+[`VK_HISTORY.md`](VK_HISTORY.md) records each change to the ID. Build the guest
+as [`transfer_library/BUILDING_THE_VK.md`](../transfer_library/BUILDING_THE_VK.md)
+tells you.

@@ -1,12 +1,14 @@
 # emergency_migrating_transfer_circuit
 
-The RISC Zero guest program for the AnomaPay Solana token-transfer resource's
-emergency-migrating logic: it reads an `EmergencyMigratingTokenTransferWitness`,
-runs `constrain()` from
-[`emergency_migrating_transfer_witness`](../emergency_migrating_transfer_witness),
-and commits the resulting `LogicInstance`.
+`emergency_migrating_transfer_circuit` is the RISC Zero guest program of the
+emergency-migrating logic of the AnomaPay Solana token-transfer resource. It
+reads an `EmergencyMigratingTokenTransferWitness`, runs `constrain()` from
+[`emergency_migrating_transfer_witness`](../emergency_migrating_transfer_witness)
+and commits the `LogicInstance` that `constrain()` returns.
 
-Like [`transfer_circuit`](../transfer_circuit), it is its **own Cargo package**,
-excluded from the repository root workspace, with its own lockfile. The only
-supported build is the reproducible one; see
+This crate is a **separate Cargo package** with its own lockfile, as
+[`transfer_circuit`](../transfer_circuit) is. The workspace at the repository
+root excludes it.
+
+Use only the reproducible build. For the procedure, see
 [`transfer_library/BUILDING_THE_VK.md`](../transfer_library/BUILDING_THE_VK.md).

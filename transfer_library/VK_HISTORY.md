@@ -1,30 +1,33 @@
 # Transfer-logic verifying-key history
 
-The `TOKEN_TRANSFER_ID` constant in `src/lib.rs` is the RISC0 image ID of the
-token-transfer circuit guest. **Changing it orphans every persistent shielded
-resource minted under the prior VK** unless a migration path exists: the prover
-infrastructure only carries the binary for the current circuit, so old resources
-cannot be consumed through normal proving. This file is the rollback / migration
-record for those changes.
+This file records each change to `TOKEN_TRANSFER_ID` and the migration plan
+for the resources under the prior VK. It is the rollback and migration record
+of these changes.
+
+`TOKEN_TRANSFER_ID` in `src/lib.rs` is the RISC0 image ID of the guest of the
+token-transfer circuit. **A change to it orphans every persistent shielded
+resource that was minted under the prior VK**, unless a migration path exists.
+The reason is that the prover infrastructure carries only the binary of the
+current circuit. Thus normal proving cannot consume the old resources.
 
 CI (`scripts/check-vk-history.sh`) refuses to merge a change to
-`TOKEN_TRANSFER_ID` unless the new value appears in one of the tables below.
-Adding an entry is the author's commitment that the migration plan has been
-thought through. Operational consequences (paused withdrawals, dual-prover
-support, emergency-caller drains, communication to affected wallets) are NOT
-automated: the table is a forcing function for the conversation, not a
-substitute for it.
+`TOKEN_TRANSFER_ID` if the new value is not in one of the tables below. When
+the author adds an entry, the author commits to a migration plan that the
+author has examined. The operational consequences are NOT automatic. Examples
+are paused withdrawals, support for two provers, drains through the emergency
+caller, and messages to the affected wallets. The table makes the author start
+the discussion of these consequences. It does not replace that discussion.
 
 ## Format
 
 Each row is `VK | commit | date | reason | migration`. VK is lowercase hex,
-no `0x` prefix.
+with no `0x` prefix.
 
 ## V1 line (mainnet)
 
-The V1 crates lived in this repository until the ARM v2 port and are the logic
-the mainnet V1 forwarder pins. The live mainnet V1 key is `9bda007d…`; the on-chain
-forwarder config is the source of truth for which key is live.
+The V1 crates were in this repository until the ARM v2 port. They are the logic
+that the mainnet V1 forwarder pins. The live mainnet V1 key is `9bda007d…`. The
+on-chain forwarder config is the source of truth for which key is live.
 
 | VK | Commit | Date | Reason | Migration plan |
 |---|---|---|---|---|
@@ -59,11 +62,23 @@ forwarder config is the source of truth for which key is live.
 
 ## Process for adding a new VK
 
-1. Rebuild the guest as [`BUILDING_THE_VK.md`](BUILDING_THE_VK.md) describes, write the new image ID to `src/lib.rs::TOKEN_TRANSFER_ID`.
-2. Add a new row to the table above with:
-   - the new VK (lowercase hex),
-   - the commit that introduces it (use `(this commit)` until the SHA is known),
-   - the date in ISO format,
-   - a one-sentence reason that names what changed in the circuit,
-   - the migration plan — how holders of pre-bump resources will spend or recover them. Acceptable values: a link to the migration script PR, "dual-prover support added in <commit>", "no migration available, coordinate with affected wallets per <thread>", etc. **"None"** is also acceptable if there are demonstrably no in-flight resources at the upgrade slot, but the comment must say so explicitly so reviewers can verify.
-3. Commit and push. CI runs `scripts/check-vk-history.sh`; if it fails, the diff between code and history is the actionable fix.
+1. Rebuild the guest as [`BUILDING_THE_VK.md`](BUILDING_THE_VK.md) describes.
+   Write the new image ID to `src/lib.rs::TOKEN_TRANSFER_ID`.
+2. Add a new row to the table above with these values:
+   - the new VK (lowercase hex)
+   - the commit that introduces it (use `(this commit)` until the SHA is known)
+   - the date in ISO format
+   - a reason of one sentence that names what changed in the circuit
+   - the migration plan: how holders of resources from before the change will
+     spend or recover them
+
+   These are examples of acceptable migration plans:
+   - a link to the pull request of the migration script
+   - "dual-prover support added in <commit>"
+   - "no migration available, coordinate with affected wallets per <thread>"
+
+   **"None"** is also acceptable if no resources are in flight at the upgrade
+   slot, and you can show this. The entry must say so explicitly, so that
+   reviewers can verify it.
+3. Commit and push. CI runs `scripts/check-vk-history.sh`. If the check fails,
+   make the history agree with the code.

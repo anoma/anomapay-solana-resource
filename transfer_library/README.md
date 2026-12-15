@@ -1,12 +1,14 @@
 # transfer_library
 
-Host-side proving API for the AnomaPay Solana token-transfer resource.
+`transfer_library` is the proving API for the host of the AnomaPay Solana
+token-transfer resource. It builds the witnesses of wraps, unwraps and
+transfers, and it embeds the guest that proves them.
 
 ## `TransferLogic`
 
-Wraps a `TokenTransferWitness` and implements ARM's `LogicProver`, so
-`logic.prove(proof_type)` produces a `LogicVerifier` for the resource. The
-constructors build the witness for each supported flow:
+`TransferLogic` holds a `TokenTransferWitness` and implements ARM's
+`LogicProver`. Thus `logic.prove(proof_type)` gives a `LogicVerifier` for the
+resource. Each constructor builds the witness for one supported flow:
 
 | Constructor | Resource | Flow |
 |---|---|---|
@@ -17,44 +19,65 @@ constructors build the witness for each supported flow:
 
 ## Actions
 
-`action::wrap`, `action::unwrap` and `action::transfer` build a flow's
-resources from its keys and terms: the ephemeral resource a wrap consumes and
-the owner's shielded resource it creates, the shielded resource an unwrap
-consumes and the ephemeral one it creates for the recipient, or the shielded
-resource a transfer consumes and the shielded resource of its label and
-quantity it creates for the recipient, whom a transfer knows by its public keys
-(`Recipient`, which `Owner::recipient` gives). Each flow is of a logic `L`, `TransferLogic` or a
-logic that extends it (`wrap::<TransferLogic>(..)`): its resources carry
-`L`'s verifying key and its witnesses are `L`'s. A wrap's resources are a
-`Deposit`, the shape any call bringing a quantity into the shielded pool
-shares. A flow's created resource exists only in its action's layout, which
-sets its nonce: read it from there.
+`action::wrap`, `action::unwrap` and `action::transfer` build the resources of
+a flow from its keys and terms. Each flow consumes one resource and creates one
+resource:
 
-An action is built in two steps. `Layout::new` takes the resources of one or
-several flows (each flow's `resources()`, consumed then created) in the
-caller's order, which is the order of the resources in the compliance
-instance and of the forwarder calls. It derives each created resource's nonce
-from its place among them and gives the laid-out resources, their tags and
-the action tree root, which the owners and users sign, in process or not.
-`Wrap::signed_message` is the text the user's wallet signs for that root.
-Each flow's `logic_witnesses` makes its logic witnesses from its laid-out
-created resource, the root and its signature, and `Layout::action` takes the
-logic witnesses in the layout's order and returns a `TransferAction<L>`: the
-compliance witness and the logic witnesses, which `TransferAction::prove`
-proves in-process into a balanced transaction, or which a caller with its own
-prover (a proving queue, a mock prover) proves itself.
+| Flow | Consumed resource | Created resource |
+|---|---|---|
+| wrap | an ephemeral resource | a shielded resource of the owner |
+| unwrap | a shielded resource | an ephemeral resource for the recipient |
+| transfer | a shielded resource | a shielded resource for the recipient, with the label and the quantity of the transfer |
 
-`Wrap::action`, `Unwrap::action` and `Transfer::action` do both steps for an action of that flow
-alone, given the signature over its `layout()`'s root.
+A transfer identifies its recipient by the public keys of the recipient
+(`Recipient`). `Owner::recipient` gives this value.
+
+Each flow is of a logic `L`. `L` is `TransferLogic` or a logic that extends it,
+for example `wrap::<TransferLogic>(..)`. The resources of the flow carry the
+verifying key of `L`, and the witnesses of the flow are of type `L`.
+
+The resources of a wrap are a `Deposit`. A `Deposit` is the pair of resources
+that each call has that brings a quantity into the shielded pool.
+
+The created resource of a flow exists only in the layout of its action,
+because the layout sets its nonce. Read the created resource from the layout.
+
+### Build an action
+
+1. Give the resources of one or more flows to `Layout::new`, in the order
+   that you want. For each flow, `resources()` gives the consumed resource
+   first and then the created resource. This order is the order of the
+   resources in the compliance instance and the order of the forwarder calls.
+   The layout gives the laid-out resources (`resources()`) and the action tree
+   root over their tags (`root()`).
+
+   `Layout::new` sets the nonce of each created resource. Two values give the
+   nonce: the index of the resource among the created resources, and the
+   nullifiers of the consumed resources.
+2. Sign the action tree root. The owners and the users sign it, in the same
+   process or in a different one. `Wrap::signed_message` gives the text that
+   the wallet of the user signs for that root.
+3. Make the logic witnesses. For each flow, call `logic_witnesses` with the
+   laid-out created resource, the root and the signature over the root.
+4. Give the logic witnesses to `Layout::action`, in the order of the layout.
+   It returns a `TransferAction<L>`. This value holds the compliance witness
+   and the logic witnesses.
+5. Prove the `TransferAction<L>`. `TransferAction::prove` proves it in the same
+   process and gives a balanced transaction. A caller with its own prover (for
+   example a proving queue or a mock prover) can prove the witnesses instead.
+
+`Wrap::action`, `Unwrap::action` and `Transfer::action` do steps 1, 3 and 4 for
+an action that contains only that flow. Give them the signature over the root
+of the flow's `layout()`.
 
 ## Guest artifacts
 
-`TOKEN_TRANSFER_ELF` is the prebuilt guest (`elf/token-transfer-guest.bin`) and
-`TOKEN_TRANSFER_ID` its RISC0 image ID, the resource's logic reference. Every
-change to the ID is recorded in [`VK_HISTORY.md`](VK_HISTORY.md); CI refuses an
-ID that is not recorded there.
+`TOKEN_TRANSFER_ELF` is the prebuilt guest (`elf/token-transfer-guest.bin`).
+`TOKEN_TRANSFER_ID` is its RISC0 image ID, which is the logic reference of the
+resource. [`VK_HISTORY.md`](VK_HISTORY.md) records each change to the ID. CI
+refuses an ID that `VK_HISTORY.md` does not record.
 
 ## Tests
 
-`src/test.rs` proves each flow against the embedded guest. Run with
-`RISC0_DEV_MODE=1` for fast, non-cryptographic proofs.
+`src/test.rs` proves each flow against the embedded guest. For fast proofs
+that are not cryptographic, set `RISC0_DEV_MODE=1`.

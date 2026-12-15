@@ -1,82 +1,108 @@
 # Building the circuit VKs
 
-This repository has two circuits, each a guest whose RISC0 image ID is a VK:
+Build each guest with the RISC0 Docker reproducible builder, and make every
+input of the build deterministic. Only then can a third party reproduce the
+VK. This document applies to both circuits of this repository. Each circuit is
+a guest, and the RISC0 image ID of the guest is its VK:
 
 | Circuit | Guest | Library | VK |
 |---|---|---|---|
 | `transfer_circuit` | `token-transfer-guest` | `transfer_library` | `TOKEN_TRANSFER_ID` |
 | `emergency_migrating_transfer_circuit` | `emergency-migrating-token-transfer-guest` | `emergency_migrating_transfer_library` | `EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` |
 
-Everything below holds for both. A VK is the
-guest's image ID: a hash of its **loaded memory image**, the code and data and
-the ELF header its first loaded segment maps. It is sensitive to far more than
-the circuit logic: the crate names and versions, the source ids of every git
-dependency, the guest toolchain, and the **full transitive dependency graph
-frozen in the lockfile** all feed it (a guest-compiled crate's version alone
-changes the compiled code). The only way to get a value that a third party can
-reproduce is to make every one of those inputs deterministic.
+## What the VK depends on
 
-The guests carry no symbol table (`strip = "symbols"` in each circuit's release
-profile). The table's size sets the section header offset in the ELF header,
-which is loaded, so symbol names would reach the VK, and their `.llvm.<hash>`
-suffixes change with any edit to a guest-compiled crate's source, its tests and
-comments included. A library test checks that neither embedded guest has a
-symbol table.
+The image ID is a hash of the **loaded memory image** of the guest. This image
+contains the code, the data, and the ELF header that the first loaded segment
+of the guest maps. Thus the VK depends on much more than the circuit logic.
+These inputs all change it:
+
+- the names and versions of the crates
+- the source ids of all git dependencies
+- the guest toolchain
+- the **full transitive dependency graph that the lockfile fixes**
+
+A change to the version of a crate that the guest compiles also changes the
+compiled code.
+
+The guests have no symbol table (`strip = "symbols"` in the release profile of
+each circuit). The size of the symbol table sets the section header offset in
+the ELF header, and the guest loads the ELF header. Thus the symbol names would
+change the VK. Their `.llvm.<hash>` suffixes change with
+each edit to the source of a crate that the guest compiles. This includes edits
+to its tests and its comments. A library test checks that neither embedded
+guest has a symbol table.
 
 ## Canonical build
 
-Build each guest with the RISC0 Docker reproducible builder, from the repository
-root:
+From the repository root, build each guest with the RISC0 Docker reproducible
+builder:
 
 ```bash
 cargo risczero build --manifest-path transfer_circuit/Cargo.toml
 cargo risczero build --manifest-path emergency_migrating_transfer_circuit/Cargo.toml
 ```
 
-This compiles the guest inside the pinned `risczero/risc0-guest-builder` image,
-which fixes the toolchain and normalizes all source paths. The image ID it
-prints is the VK; the ELF it writes is what its library embeds. The build
-uses `cargo-risczero` 3.1.0, the release of the guests' `risc0-zkvm`, whose
-builder image is `r0.1.97.0`, as arm-risc0 builds its guests.
+The command compiles the guest inside the pinned `risczero/risc0-guest-builder`
+image. This image fixes the toolchain and normalizes all source paths. The
+image ID that the command prints is the VK. The library embeds the ELF that the
+command writes.
 
-CI rebuilds each guest the same way and fails if the ELF differs from the
-embedded one, and a unit test in each library checks that its VK is the image
-ID of the embedded ELF, so the checked-in keys are always reproducible from the
-checked-in source.
+The build uses `cargo-risczero` 3.1.0, which is the release of the
+`risc0-zkvm` that the guests use. Its builder image is `r0.1.97.0`. arm-risc0
+builds its guests in the same way.
+
+Two checks keep the checked-in keys reproducible from the checked-in source:
+
+- CI rebuilds each guest in the same way. CI fails if the ELF is different from
+  the embedded ELF.
+- A unit test in each library checks that its VK is the image ID of the
+  embedded ELF.
 
 ## Required invariants
 
-1. **Take arm-risc0 from the same source the Solana adapter does (today
-   crates.io), and let the committed lockfiles fix the version.**
-   The requirement is a caret one, as the ERC20 resource's: a consumer that
-   links this crate with other circuit crates (the kind tables link every
-   active circuit) resolves one arm-risc0 for all of them, and an exact
-   requirement would refuse any release but this one. The lockfiles, not the
-   requirement, fix what the guest builds with. Cargo
-   treats `?branch=main` and `?rev=<sha>` of the same commit as two sources and
-   links both copies of the crates, so a consumer that pins arm-risc0 one way
-   cannot share types with a crate that pins it the other way; the SPL token
-   forwarder's integration tests depend on `transfer_library` and on the
-   adapter's harness, so the two must agree. The
-   guests depend on their witness crates by path, and cargo resolves those
-   crates' `{ workspace = true }` dependencies against the repository root, so
-   the root pin governs the guests too. Never regenerate a lockfile blindly (invariant
-   3): the committed locks fix every version the guest builds with.
+1. **Take arm-risc0 from the same source as the Solana adapter (at this time,
+   crates.io). Let the committed lockfiles fix the version.**
 
-2. **Any change of a git dependency's source id rotates the VK.** Cargo derives
-   each crate's metadata hash from its package id, which includes the git URL,
-   branch or tag, and rev. Moving a pin from a branch to a tag, from a rev to a
-   branch, or to a newer rev, changes the arm crates' metadata hashes and
-   with them the compiled code, even when their source is byte-identical, as a
-   version change does. Plan every
-   re-pin as a rotation with its own `VK_HISTORY.md` row.
+   The version requirement is a caret requirement, as in the ERC20 resource. A
+   consumer that links this crate with other circuit crates resolves one
+   arm-risc0 for all of them. For example, the kind tables link every active
+   circuit. An exact requirement would refuse every release except this one.
+   The lockfiles fix the version that the guest builds with, not the
+   requirement.
 
-3. **Commit every lockfile (the root's and each guest's) with the git sources
-   the manifest names and transitive versions that compile under the guest
-   toolchain.** The Solana crates are pinned by a release tag
-   (`bindings/v*`) when one has what the host needs, and by commit
-   otherwise. After changing a pin, re-lock that source in each lock without
-   bumping the rest (`cargo fetch` resolves only what the manifest changed):
+   Cargo treats `?branch=main` and `?rev=<sha>` of the same commit as two
+   sources, and it links both copies of the crates. Thus a consumer that pins
+   arm-risc0 in one way cannot share types with a crate that pins it in the
+   other way. The integration tests of the SPL token forwarder depend on
+   `transfer_library` and on the harness of the adapter. Thus these two must
+   take arm-risc0 from the same source.
+
+   The guests depend on their witness crates through a path. Cargo resolves the
+   `{ workspace = true }` dependencies of those crates against the repository
+   root. Thus the pin at the root also applies to the guests. Do not regenerate
+   a lockfile without a check (invariant 3). The committed lockfiles fix every
+   version that the guest builds with.
+
+2. **A change to the source id of a git dependency rotates the VK.** Cargo
+   derives the metadata hash of each crate from its package id. The package id
+   includes the git URL, the branch or tag, and the rev. These changes all
+   change the metadata hashes of the crates from that source:
+
+   - a pin that moves from a branch to a tag
+   - a pin that moves from a rev to a branch
+   - a pin that moves to a newer rev
+
+   The changed hashes change the compiled code, also when the source of the
+   crates is byte-identical. A change of version has the same effect. Plan
+   each such pin change as a rotation with its own `VK_HISTORY.md` row.
+
+3. **Commit every lockfile (the root lockfile and the lockfile of each guest).
+   Each lockfile must have the sources that the manifest names, and transitive
+   versions that compile with the guest toolchain.** The Solana clients come
+   from crates.io. After you change a pin, lock that dependency again in each
+   lockfile, and do not change the other versions. `cargo fetch` resolves only
+   what the manifest changed:
 
    ```bash
    # root / host lock
@@ -86,24 +112,26 @@ checked-in source.
    (cd emergency_migrating_transfer_circuit && cargo fetch)
    ```
 
-   The guests link no Solana client: each witness crate declares the wire
-   formats its circuit commits (`src/wire.rs`), and the libraries' tests
-   check them against the adapter's and the forwarder's clients, which only
-   the host takes. A client re-pin therefore never changes a VK. CI fails if
-   a client appears in a guest lockfile.
+   The guests link no Solana client. Each witness crate declares the wire
+   formats that its circuit commits (`src/wire.rs`). The tests of the libraries
+   compare these formats with the clients of the adapter and the forwarder.
+   Only the host uses these clients. Thus a change to a client pin never
+   changes a VK. CI fails if a client is in a guest lockfile.
 
-   Do **not** run a blind `cargo update`. The host cargo resolves transitive
-   dependencies to versions the pinned guest toolchain may not build. The
-   committed lock is part of the reproducible input; it must be in the commit.
+   Do **not** run `cargo update` without a check of what it changes. The host
+   cargo can resolve transitive dependencies to versions that the pinned guest
+   toolchain cannot build. The committed lockfile is part of the reproducible
+   input, so it must be in the commit.
 
-4. **No `trim-paths`, no nightly, no bespoke native build.** The container
-   already normalizes paths; a native build produces a VK the standard tool
-   cannot reproduce.
+4. **Do not use `trim-paths`, a nightly toolchain or a custom native build.**
+   The container already normalizes the paths. A native build gives a VK that
+   the standard tool cannot reproduce.
 
-## Verify before trusting a VK
+## Verify a VK before you use it
 
-- Build twice: identical image ID.
-- Build from a checkout at a different absolute path: identical image ID.
-
-Only then set the VK in the library's `src/lib.rs`, copy the ELF to the
-library's `elf/<guest>.bin`, and add the row to the library's `VK_HISTORY.md`.
+1. Build twice. Make sure that the two image IDs are identical.
+2. Build from a checkout at a different absolute path. Make sure that the image
+   ID is identical.
+3. Set the VK in `src/lib.rs` of the library.
+4. Copy the ELF to `elf/<guest>.bin` of the library.
+5. Add the row to `VK_HISTORY.md` of the library.
