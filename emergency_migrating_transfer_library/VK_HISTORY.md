@@ -1,11 +1,15 @@
 # Emergency-migrating logic verifying-key history
 
-The `EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` constant in `src/lib.rs` is the
-RISC0 image ID of the emergency-migrating guest. As for the transfer logic
-([`transfer_library/VK_HISTORY.md`](../transfer_library/VK_HISTORY.md)),
-changing it orphans every persistent resource minted under the prior key unless
-a migration path exists, and CI (`scripts/check-vk-history.sh`) refuses a key
-that is not recorded below. Rows follow that file's format and process.
+This file records each change to `EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` and
+the migration plan for the resources under the prior key. The rows use the
+format and the process of
+[`transfer_library/VK_HISTORY.md`](../transfer_library/VK_HISTORY.md).
+
+`EMERGENCY_MIGRATING_TOKEN_TRANSFER_ID` in `src/lib.rs` is the RISC0 image ID
+of the emergency-migrating guest. A change to it orphans every persistent
+resource that was minted under the prior key, unless a migration path exists.
+The transfer logic has the same rule. CI (`scripts/check-vk-history.sh`)
+refuses a key that this file does not record.
 
 | VK | Commit | Date | Reason | Migration plan |
 |---|---|---|---|---|
