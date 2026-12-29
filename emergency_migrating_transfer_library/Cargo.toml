@@ -19,7 +19,9 @@ transfer_witness = { workspace = true }
 
 [dev-dependencies]
 anoma-pa-solana-client = { workspace = true }
+# Accepts the receipts of `RISC0_DEV_MODE=1`, which the tests prove with.
+anoma-rm-risc0 = { workspace = true, features = ["dev-mode"] }
 anomapay-spl-token-forwarder-client = { workspace = true }
 rand_core = { version = "0.6", features = ["getrandom"] }
 risc0-binfmt = "3.0.4"
-risc0-zkvm = "3.1.0"
+risc0-zkvm = "3.2.0"

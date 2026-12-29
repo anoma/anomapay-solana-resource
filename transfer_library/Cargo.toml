@@ -8,8 +8,13 @@ readme = "README.md"
 version = "2.0.0-rc.16"
 
 [dependencies]
-anoma-rm-risc0 = { workspace = true, features = ["transaction", "prove"] }
-anoma-rm-risc0-gadgets = { workspace = true }
+# The host proves with the release whose delta proof signs the delta, newer than
+# the workspace's.
+anoma-rm-risc0 = { version = "2.1.0", default-features = false, features = [
+  "transaction",
+  "prove",
+] }
+anoma-rm-risc0-gadgets = "2.1.0"
 anomapay-spl-token-forwarder-client = { workspace = true }
 hex-literal = { workspace = true }
 k256 = { workspace = true, features = ["arithmetic"] }
@@ -18,7 +23,9 @@ transfer_witness = { workspace = true }
 
 [dev-dependencies]
 anoma-pa-solana-client = { workspace = true }
+# Accepts the receipts of `RISC0_DEV_MODE=1`, which the tests prove with.
+anoma-rm-risc0 = { workspace = true, features = ["dev-mode"] }
 bincode = { workspace = true }
 rand_chacha = "0.3"
 rand_core = { version = "0.6", features = ["getrandom"] }
-risc0-zkvm = "3.1.0"
+risc0-zkvm = "3.2.0"

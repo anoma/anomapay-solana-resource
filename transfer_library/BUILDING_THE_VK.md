@@ -80,7 +80,9 @@ Two checks keep the checked-in keys reproducible from the checked-in source:
 
    The guests depend on their witness crates through a path. Cargo resolves the
    `{ workspace = true }` dependencies of those crates against the repository
-   root. Thus the pin at the root also applies to the guests. Do not regenerate
+   root. Thus the pin at the root also applies to the guests. When only the host
+   needs a newer arm-risc0, put that requirement in `transfer_library`, which no
+   guest links, and leave the root pin as it is. Do not regenerate
    a lockfile without a check (invariant 3). The committed lockfiles fix every
    version that the guest builds with.
 
