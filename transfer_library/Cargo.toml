@@ -8,9 +8,8 @@ readme = "README.md"
 version = "2.0.0-rc.16"
 
 [dependencies]
-# The host proves with the release whose delta proof signs the delta. The
-# guests keep the release their lockfiles name: a newer one rotates the VK
-# (BUILDING_THE_VK.md).
+# The host proves with the release whose delta proof signs the delta, newer than
+# the workspace's.
 anoma-rm-risc0 = { version = "2.1.0", default-features = false, features = ["transaction", "prove"] }
 anoma-rm-risc0-gadgets = "2.1.0"
 anomapay-spl-token-forwarder-client = { workspace = true }

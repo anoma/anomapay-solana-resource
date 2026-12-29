@@ -23,6 +23,8 @@ version = "2.0.0-rc.12"
 # them, without the default `solana` feature, which only the Solana SDK
 # integration needs.
 anoma-pa-solana-client = { version = "0.16.0", default-features = false }
+# The guests resolve against this requirement too: a newer release rotates the
+# VK (transfer_library/BUILDING_THE_VK.md).
 anoma-rm-risc0 = { version = "2.0.0", default-features = false }
 anoma-rm-risc0-gadgets = "2.0.0"
 anomapay-spl-token-forwarder-client = { version = "0.14.0", default-features = false }
