@@ -59,7 +59,7 @@ jobs:
         # A client in a guest would put its release into the VK.
         run: |
           for lock in *_circuit/Cargo.lock; do
-            for client in anoma-pa-solana-client anomapay-spl-token-forwarder-client; do
+            for client in anoma-pa-solana-bindings anomapay-spl-token-forwarder-bindings; do
               count=$(awk -v name="name = \"$client\"" '$0 == name { n++ } END { print n + 0 }' "$lock")
               if [ "$count" -ne 0 ]; then
                 echo "❌ $lock has $count $client packages, expected 0." >&2

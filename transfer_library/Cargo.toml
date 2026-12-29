@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 name = "transfer_library"
 readme = "README.md"
-version = "2.0.0-rc.16"
+version = "2.0.0-rc.17"
 
 [dependencies]
 # The host proves with the release whose delta proof signs the delta, newer than
@@ -15,14 +15,14 @@ anoma-rm-risc0 = { version = "2.1.0", default-features = false, features = [
   "prove",
 ] }
 anoma-rm-risc0-gadgets = "2.1.0"
-anomapay-spl-token-forwarder-client = { workspace = true }
+anomapay-spl-token-forwarder-bindings = { workspace = true }
 hex-literal = { workspace = true }
 k256 = { workspace = true, features = ["arithmetic"] }
 serde = { workspace = true, features = ["derive"] }
 transfer_witness = { workspace = true }
 
 [dev-dependencies]
-anoma-pa-solana-client = { workspace = true }
+anoma-pa-solana-bindings = { workspace = true }
 # Accepts the receipts of `RISC0_DEV_MODE=1`, which the tests prove with.
 anoma-rm-risc0 = { workspace = true, features = ["dev-mode"] }
 bincode = { workspace = true }

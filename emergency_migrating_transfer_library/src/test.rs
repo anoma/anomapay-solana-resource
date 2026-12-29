@@ -1,7 +1,7 @@
 // Circuit tests for the emergency-migrating logic, against the committed
 // guest ELF (`EMERGENCY_MIGRATING_TOKEN_TRANSFER_ELF`). Proving is slow
 // without `RISC0_DEV_MODE=1`; set it when running these locally.
-use anoma_pa_solana_client::external_call::{OutputMode, SolanaExternalCall};
+use anoma_pa_solana_bindings::external_call::{OutputMode, SolanaExternalCall};
 use anoma_rm_risc0::{
     Digest,
     kind_tree::KindTree,
@@ -16,7 +16,7 @@ use anoma_rm_risc0_gadgets::{
     authority::{AuthoritySigningKey, AuthorityVerifyingKey},
     encryption::random_keypair,
 };
-use anomapay_spl_token_forwarder_client::{
+use anomapay_spl_token_forwarder_bindings::{
     constants::{FORWARDER_UNWRAP_NUM_ACCOUNTS, forwarder_migrate_num_accounts},
     generated::emergency_migrating_spl_token_forwarder::constants::OP_MIGRATE,
     input::{

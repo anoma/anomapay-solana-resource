@@ -431,23 +431,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "anoma-pa-solana-client"
-version = "0.15.0"
+name = "anoma-pa-solana-bindings"
+version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dbc71dd23d75953d8ff4802d254260abeac7fa152a5315fa43093fd94e98ad1"
-dependencies = [
- "bincode",
- "heck 0.5.0",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "anoma-pa-solana-client"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a5766c267b8e398bb373584110fc6159e09d49cb15e083135c07f3ad6af14bc"
+checksum = "4743ff1eeebcb369af6fd4217d0c4fb6980c503ee1bad6740a3633e242860071"
 dependencies = [
  "bincode",
  "heck 0.5.0",
@@ -512,13 +499,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "anomapay-spl-token-forwarder-client"
-version = "0.14.0"
+name = "anomapay-spl-token-forwarder-bindings"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5b7ae988a6848e6a1ddfb873bbd7566e7789685b4d3823dc5f2f60d6227e032"
+checksum = "0ddc609f5b3e8c20fa94ffcec2773b703053317876862e27587fa809298dc17d"
 dependencies = [
  "anchor-lang",
- "anoma-pa-solana-client 0.15.0",
+ "anoma-pa-solana-bindings",
  "base64 0.22.1",
  "serde_json",
  "sha2 0.10.9",
@@ -1791,12 +1778,12 @@ checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "emergency_migrating_transfer_library"
-version = "2.0.0-rc.16"
+version = "2.0.0-rc.17"
 dependencies = [
- "anoma-pa-solana-client 0.16.0",
+ "anoma-pa-solana-bindings",
  "anoma-rm-risc0",
  "anoma-rm-risc0-gadgets",
- "anomapay-spl-token-forwarder-client",
+ "anomapay-spl-token-forwarder-bindings",
  "emergency_migrating_transfer_witness",
  "hex-literal",
  "k256",
@@ -5857,12 +5844,12 @@ dependencies = [
 
 [[package]]
 name = "transfer_library"
-version = "2.0.0-rc.16"
+version = "2.0.0-rc.17"
 dependencies = [
- "anoma-pa-solana-client 0.16.0",
+ "anoma-pa-solana-bindings",
  "anoma-rm-risc0",
  "anoma-rm-risc0-gadgets",
- "anomapay-spl-token-forwarder-client",
+ "anomapay-spl-token-forwarder-bindings",
  "bincode",
  "hex-literal",
  "k256",
