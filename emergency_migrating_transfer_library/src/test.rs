@@ -17,9 +17,12 @@ use anoma_rm_risc0_gadgets::{
     encryption::random_keypair,
 };
 use anomapay_spl_token_forwarder_client::{
-    FORWARDER_UNWRAP_NUM_ACCOUNTS, MigrateEntry as ForwarderMigrateEntry, MigrateInput,
-    encode_migrate_forwarder_input, encode_unwrap_forwarder_input, forwarder_migrate_num_accounts,
+    constants::{FORWARDER_UNWRAP_NUM_ACCOUNTS, forwarder_migrate_num_accounts},
     generated::emergency_migrating_spl_token_forwarder::constants::OP_MIGRATE,
+    input::{
+        MigrateEntry as ForwarderMigrateEntry, MigrateInput, encode_migrate_forwarder_input,
+        encode_unwrap_forwarder_input,
+    },
 };
 use emergency_migrating_transfer_witness::{
     EMERGENCY_MIGRATING_AUTH_SIGNATURE_DOMAIN, MigrateEntry, wire,

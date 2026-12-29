@@ -149,9 +149,9 @@ fn committed_call(proof: &LogicVerifier) -> SolanaExternalCall {
 
 /// The forwarder client's wrap of `amount` from the test's account, under
 /// the test's authorization.
-fn expected_wrap_input(amount: u64) -> forwarder_client::WrapInput {
+fn expected_wrap_input(amount: u64) -> forwarder_client::input::WrapInput {
     let auth = wrap_auth();
-    forwarder_client::WrapInput {
+    forwarder_client::input::WrapInput {
         token_mint: SPL_TOKEN_MINT,
         amount,
         user: SOLANA_ACCOUNT,
@@ -202,22 +202,23 @@ fn the_guests_wire_formats_are_the_clients() {
         signature,
         ed25519_ix_index: 3,
     });
-    let client_wrap = forwarder_client::encode_wrap_forwarder_input(&forwarder_client::WrapInput {
-        token_mint,
-        amount: 0x0102_0304_0506_0708,
-        user,
-        nonce: 0x1112_1314_1516_1718,
-        deadline: -5,
-        action_tree_root,
-        signature,
-        ed25519_ix_index: 3,
-    });
+    let client_wrap =
+        forwarder_client::input::encode_wrap_forwarder_input(&forwarder_client::input::WrapInput {
+            token_mint,
+            amount: 0x0102_0304_0506_0708,
+            user,
+            nonce: 0x1112_1314_1516_1718,
+            deadline: -5,
+            action_tree_root,
+            signature,
+            ed25519_ix_index: 3,
+        });
     println!("wrap input: guest {guest_wrap:02x?}, client {client_wrap:02x?}");
     assert_eq!(guest_wrap, client_wrap, "the wrap input");
 
     let guest_unwrap = wire::encode_unwrap_forwarder_input(&token_mint, 0x0a0b_0c0d, &user);
     let client_unwrap =
-        forwarder_client::encode_unwrap_forwarder_input(&token_mint, 0x0a0b_0c0d, &user);
+        forwarder_client::input::encode_unwrap_forwarder_input(&token_mint, 0x0a0b_0c0d, &user);
     println!("unwrap input: guest {guest_unwrap:02x?}, client {client_unwrap:02x?}");
     assert_eq!(guest_unwrap, client_unwrap, "the unwrap input");
 
@@ -225,17 +226,17 @@ fn the_guests_wire_formats_are_the_clients() {
     assert_eq!(wire::OP_UNWRAP, OP_UNWRAP, "OP_UNWRAP");
     assert_eq!(
         wire::FORWARDER_SEGMENT_HEAD_NUM_ACCOUNTS,
-        forwarder_client::FORWARDER_SEGMENT_HEAD_NUM_ACCOUNTS,
+        forwarder_client::constants::FORWARDER_SEGMENT_HEAD_NUM_ACCOUNTS,
         "the segment head's account count"
     );
     assert_eq!(
         wire::FORWARDER_WRAP_NUM_ACCOUNTS,
-        forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS,
+        forwarder_client::constants::FORWARDER_WRAP_NUM_ACCOUNTS,
         "the wrap segment's account count"
     );
     assert_eq!(
         wire::FORWARDER_UNWRAP_NUM_ACCOUNTS,
-        forwarder_client::FORWARDER_UNWRAP_NUM_ACCOUNTS,
+        forwarder_client::constants::FORWARDER_UNWRAP_NUM_ACCOUNTS,
         "the unwrap segment's account count"
     );
 
@@ -327,8 +328,8 @@ fn wrap_external_call_commits_the_forwarder_segment() {
     assert_eq!(
         witness_external_call(wrap_witness(u64::MAX as u128)),
         forwarder_call(
-            forwarder_client::encode_wrap_forwarder_input(&expected_wrap_input(u64::MAX)),
-            forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS,
+            forwarder_client::input::encode_wrap_forwarder_input(&expected_wrap_input(u64::MAX)),
+            forwarder_client::constants::FORWARDER_WRAP_NUM_ACCOUNTS,
         )
     );
 }
@@ -338,12 +339,12 @@ fn unwrap_external_call_commits_the_forwarder_segment() {
     assert_eq!(
         witness_external_call(unwrap_witness(u64::MAX as u128)),
         forwarder_call(
-            forwarder_client::encode_unwrap_forwarder_input(
+            forwarder_client::input::encode_unwrap_forwarder_input(
                 &SPL_TOKEN_MINT,
                 u64::MAX,
                 &SOLANA_ACCOUNT
             ),
-            forwarder_client::FORWARDER_UNWRAP_NUM_ACCOUNTS,
+            forwarder_client::constants::FORWARDER_UNWRAP_NUM_ACCOUNTS,
         )
     );
 }
@@ -364,8 +365,10 @@ fn test_mint() {
     assert_eq!(
         committed_call(&proof),
         forwarder_call(
-            forwarder_client::encode_wrap_forwarder_input(&expected_wrap_input(QUANTITY as u64)),
-            forwarder_client::FORWARDER_WRAP_NUM_ACCOUNTS,
+            forwarder_client::input::encode_wrap_forwarder_input(&expected_wrap_input(
+                QUANTITY as u64
+            )),
+            forwarder_client::constants::FORWARDER_WRAP_NUM_ACCOUNTS,
         ),
         "the proof commits the forwarder's wrap of the resource's quantity"
     );
@@ -389,12 +392,12 @@ fn test_burn() {
     assert_eq!(
         committed_call(&proof),
         forwarder_call(
-            forwarder_client::encode_unwrap_forwarder_input(
+            forwarder_client::input::encode_unwrap_forwarder_input(
                 &SPL_TOKEN_MINT,
                 QUANTITY as u64,
                 &SOLANA_ACCOUNT
             ),
-            forwarder_client::FORWARDER_UNWRAP_NUM_ACCOUNTS,
+            forwarder_client::constants::FORWARDER_UNWRAP_NUM_ACCOUNTS,
         ),
         "the proof commits the forwarder's unwrap of the resource's quantity"
     );
@@ -688,7 +691,7 @@ fn assert_multi_flow_action_keeps_the_order(order: [usize; 4]) {
         .unwrap();
     assert_eq!(
         message,
-        forwarder_client::WrapMessage {
+        forwarder_client::wrap_message::WrapMessage {
             forwarder_id: FORWARDER_PROGRAM_ID,
             token_mint: SPL_TOKEN_MINT,
             amount: QUANTITY as u64,
