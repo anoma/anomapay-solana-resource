@@ -49,7 +49,7 @@ The logic checks these conditions:
 The logic commits the migrate call of the forwarder
 (`wire::encode_migrate_forwarder_input`). The tests of
 `emergency_migrating_transfer_library` compare this encoding with the encoding
-of `anomapay-spl-token-forwarder-client`. The call contains these values:
+of `anomapay-spl-token-forwarder-bindings`. The call contains these values:
 
 - the mint
 - the total

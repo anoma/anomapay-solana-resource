@@ -33,7 +33,7 @@ use anoma_rm_risc0::{
     transaction::{self, Delta, Transaction},
 };
 use anoma_rm_risc0_gadgets::authority::AuthoritySignature;
-use anomapay_spl_token_forwarder_client::wrap_message::WrapMessage;
+use anomapay_spl_token_forwarder_bindings::wrap_message::WrapMessage;
 use k256::AffinePoint;
 use k256::elliptic_curve::rand_core::CryptoRngCore;
 use transfer_witness::{

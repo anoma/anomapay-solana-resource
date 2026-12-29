@@ -3,7 +3,7 @@
 // These exercise the committed guest ELF (embedded as `TOKEN_TRANSFER_ELF`)
 // through `TransferLogic::prove`. Proving is slow without `RISC0_DEV_MODE=1`;
 // set it when running these locally.
-use anoma_pa_solana_client::external_call::{OutputMode, SolanaExternalCall};
+use anoma_pa_solana_bindings::external_call::{OutputMode, SolanaExternalCall};
 use anoma_rm_risc0::{
     Digest,
     error::ArmError,
@@ -21,8 +21,8 @@ use anoma_rm_risc0_gadgets::{
     authority::{AuthoritySigningKey, AuthorityVerifyingKey},
     encryption::{Ciphertext, SecretKey, generate_public_key, random_keypair},
 };
-use anomapay_spl_token_forwarder_client as forwarder_client;
-use anomapay_spl_token_forwarder_client::generated::spl_token_forwarder::constants::{
+use anomapay_spl_token_forwarder_bindings as forwarder_client;
+use anomapay_spl_token_forwarder_bindings::generated::spl_token_forwarder::constants::{
     OP_UNWRAP, OP_WRAP,
 };
 use k256::{AffinePoint, Scalar};

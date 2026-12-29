@@ -68,4 +68,4 @@ items:
 `wire` declares them itself and does not take them from the clients of the
 forwarder and the adapter. Thus no client release changes the VK. The tests of
 `transfer_library` compare them byte for byte with
-`anomapay-spl-token-forwarder-client` and `anoma-pa-solana-client`.
+`anomapay-spl-token-forwarder-bindings` and `anoma-pa-solana-bindings`.

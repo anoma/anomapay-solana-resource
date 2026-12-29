@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 name = "emergency_migrating_transfer_library"
 readme = "README.md"
-version = "2.0.0-rc.16"
+version = "2.0.0-rc.17"
 
 [dependencies]
 anoma-rm-risc0 = { workspace = true, features = ["transaction", "prove"] }
@@ -18,10 +18,10 @@ transfer_library = { workspace = true }
 transfer_witness = { workspace = true }
 
 [dev-dependencies]
-anoma-pa-solana-client = { workspace = true }
+anoma-pa-solana-bindings = { workspace = true }
 # Accepts the receipts of `RISC0_DEV_MODE=1`, which the tests prove with.
 anoma-rm-risc0 = { workspace = true, features = ["dev-mode"] }
-anomapay-spl-token-forwarder-client = { workspace = true }
+anomapay-spl-token-forwarder-bindings = { workspace = true }
 rand_core = { version = "0.6", features = ["getrandom"] }
 risc0-binfmt = "3.0.4"
 risc0-zkvm = "3.2.0"
